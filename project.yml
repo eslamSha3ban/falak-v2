@@ -1,0 +1,58 @@
+name: Falak
+options:
+  bundleIdPrefix: com.islam
+packages:
+  VLC:
+    url: https://github.com/tylerjonesio/vlckit-spm
+    exactVersion: 3.6.0
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+targets:
+  Falak:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [Sources, Assets.xcassets]
+    dependencies:
+      - package: VLC
+        product: VLCKitSPM
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.islam.tv
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: Info-iOS.plist
+      properties:
+        CFBundleDisplayName: Falak
+        CFBundleDevelopmentRegion: ar
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UIBackgroundModes: [audio]
+        NSAppTransportSecurity: { NSAllowsArbitraryLoads: true }
+        NSLocalNetworkUsageDescription: للاتصال بسيرفر IPTV على الشبكة المحلية
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+  FalakMac:
+    type: application
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources: [Sources, Assets.xcassets]
+    dependencies:
+      - package: VLC
+        product: VLCKitSPM
+    settings:
+      base:
+        PRODUCT_NAME: Falak
+        PRODUCT_BUNDLE_IDENTIFIER: com.islam.tv.mac
+    info:
+      path: Info-mac.plist
+      properties:
+        CFBundleDisplayName: Falak
+        CFBundleDevelopmentRegion: ar
+        NSAppTransportSecurity: { NSAllowsArbitraryLoads: true }
