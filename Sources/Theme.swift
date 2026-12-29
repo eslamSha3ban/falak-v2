@@ -21,7 +21,15 @@ extension View {
         if #available(iOS 26.0, macOS 26.0, *) {
             self.glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
         } else {
-            self.background(.ultraThinMaterial, in: shape)
+            self
+                .background(.regularMaterial, in: shape)
+                .overlay {
+                    shape.strokeBorder(
+                        LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.06)],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing),
+                        lineWidth: 1)
+                }
+                .shadow(color: .black.opacity(0.35), radius: 14, y: 6)
         }
     }
     func card(_ radius: CGFloat = 18) -> some View {

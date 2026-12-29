@@ -345,24 +345,24 @@ struct EpisodePicker: View {
                 Backdrop()
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
-                        if seasons.count > 1 {
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack {
-                                    ForEach(seasons, id: \.self) { number in
-                                        Button(L.t("الموسم \(number)", "Season \(number)")) { season = number }
-                                            .buttonStyle(.bordered)
-                                            .tint(number == season ? Theme.accent : .gray)
-                                    }
-                                }
-                                .padding(.vertical, 4)
+                        if seasons.count > 1 { seasonRow }
+                        if !episodes.isEmpty {
+                            ForEach(episodes.filter { $0.season == season }) { episode in
+                                Button { play(episode) } label: { row(episode) }
+                                    .buttonStyle(.plain)
                             }
+                        } else if loading {
+                            ProgressView()
+                                .frame(maxWidth: .infinity)
+                                .padding(40)
+                        } else {
+                            Text(error.isEmpty
+                                 ? L.t("مفيش حلقات متاحة للمسلسل ده", "No episodes are available for this series")
+                                 : error)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .padding(20)
                         }
-                        ForEach(episodes.filter { $0.season == season }) { episode in
-                            Button { play(episode) } label: { row(episode) }
-                                .buttonStyle(.plain)
-                        }
-                        if loading { ProgressView().frame(maxWidth: .infinity).padding() }
-                        if !error.isEmpty { Text(error).foregroundStyle(.red) }
                     }
                     .padding()
                 }
@@ -373,7 +373,23 @@ struct EpisodePicker: View {
                 Button(L.t("إغلاق", "Close")) { dismiss() }
             }
         }
+        #if os(macOS)
+        .frame(minWidth: 520, minHeight: 560)
+        #endif
         .task { await load() }
+    }
+
+    private var seasonRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack {
+                ForEach(seasons, id: \.self) { number in
+                    Button(L.t("الموسم \(number)", "Season \(number)")) { season = number }
+                        .buttonStyle(.bordered)
+                        .tint(number == season ? Theme.accent : .gray)
+                }
+            }
+            .padding(.vertical, 4)
+        }
     }
 
     private func row(_ episode: Episode) -> some View {
@@ -404,12 +420,19 @@ struct EpisodePicker: View {
     }
 
     private func load() async {
-        guard let api = store.api else { loading = false; return }
+        guard let api = store.api else {
+            error = L.t("مش متصل بالسيرفر", "Not connected to the server")
+            loading = false
+            return
+        }
         do {
             let result = try await api.series(series.streamID)
             episodes = result.1
             let current = episodes.first { $0.id == currentID }
             season = current?.season ?? seasons.first ?? 0
+            if episodes.isEmpty {
+                error = L.t("السيرفر رجّع المسلسل من غير حلقات", "The server returned this series without episodes")
+            }
         } catch {
             self.error = error.localizedDescription
         }

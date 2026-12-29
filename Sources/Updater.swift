@@ -20,7 +20,7 @@ final class Updater: ObservableObject {
     @Published var state: State = .idle
 
     /// Change these if the project moves to another account or name.
-    private let owner = "eslams7aaban"
+    private let owner = "eslamSha3ban"
     private let repo = "falak-v2"
 
     private var pending: (version: String, url: URL)?
