@@ -294,6 +294,9 @@ struct SettingsView: View {
                         Text(L.t("ساعة", "1 hour")).tag(60)
                         Text(L.t("٣ ساعات", "3 hours")).tag(180)
                         Text(L.t("١٢ ساعة", "12 hours")).tag(720)
+                        Text(L.t("يوم", "1 day")).tag(1440)
+                        Text(L.t("٣ أيام", "3 days")).tag(4320)
+                        Text(L.t("أسبوع", "1 week")).tag(10080)
                     } label: {
                         Text(L.t("حدّث القنوات والأفلام كل", "Refresh channels and films every"))
                     }
