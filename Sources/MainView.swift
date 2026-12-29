@@ -365,6 +365,16 @@ struct SettingsView: View {
 
                 SyncSettings()
 
+                if !store.lastLoad.isEmpty {
+                    Section {
+                        Text(store.lastLoad)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    } header: {
+                        Text(L.t("آخر تحميل للقنوات", "Last catalog load"))
+                    }
+                }
+
                 Section {
                     Button(L.t("تحديث القنوات والأفلام", "Refresh channels and films now")) {
                         Task { await store.refreshAll() }

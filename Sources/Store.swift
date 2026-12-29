@@ -44,6 +44,9 @@ final class Store: ObservableObject {
     var lastRefresh: Date?
     /// Built once when a catalog lands, never on every redraw.
     @Published private(set) var trending: [MediaItem] = []
+    /// What the last catalog load did, shown in settings so a failure is visible.
+    @Published private(set) var lastLoad = ""
+    @Published private(set) var lastLoadSeconds: Double = 0
     private var newestByKind: [Kind: [MediaItem]] = [:]
     private var refreshing = false
     /// Channels around the current one, for next / previous.
@@ -99,6 +102,7 @@ final class Store: ObservableObject {
         loading.insert(kind)
         errors[kind] = nil
         defer { loading.remove(kind) }
+
         let actions: (String, String)
         switch kind {
         case .live: actions = ("get_live_categories", "get_live_streams")
@@ -106,11 +110,13 @@ final class Store: ObservableObject {
         case .series: actions = ("get_series_categories", "get_series")
         }
         let catFile = cacheFile(kind.rawValue + "-cat"), itemFile = cacheFile(kind.rawValue + "-items")
-        if libraries[kind] == nil,
-           let c = try? Data(contentsOf: catFile), let i = try? Data(contentsOf: itemFile),
-           let lib = try? await Self.parse(c, i, kind) {
-            libraries[kind] = lib
+
+        // The copy on disk is read and parsed off the main actor too.
+        if libraries[kind] == nil, let cached = await Self.cachedLibrary(catFile, itemFile, kind) {
+            libraries[kind] = cached
         }
+
+        let started = Date()
         do {
             let c = try await api.fetch(actions.0)
             let i = try await api.fetch(actions.1)
@@ -121,9 +127,18 @@ final class Store: ObservableObject {
             rebuildShelves()
             try? c.write(to: catFile)
             try? i.write(to: itemFile)
+            lastLoadSeconds = Date().timeIntervalSince(started)
+            lastLoad = kind.rawValue + " • " + String(lib.items.count) + " • "
+                + String(format: "%.1f", lastLoadSeconds) + "s"
         } catch {
             errors[kind] = error.localizedDescription
+            lastLoad = kind.rawValue + " • " + error.localizedDescription
         }
+    }
+
+    private nonisolated static func cachedLibrary(_ catFile: URL, _ itemFile: URL, _ kind: Kind) async -> Library? {
+        guard let c = try? Data(contentsOf: catFile), let i = try? Data(contentsOf: itemFile) else { return nil }
+        return try? await parse(c, i, kind)
     }
 
     private nonisolated static func parse(_ c: Data, _ i: Data, _ kind: Kind) async throws -> Library {
@@ -307,7 +322,12 @@ final class Store: ObservableObject {
     }
 
     /// Fills the home screen on first open, or again when asked.
+    private var homeRunning = false
+
     func loadHome(force: Bool = false) async {
+        guard !homeRunning else { return }
+        homeRunning = true
+        defer { homeRunning = false }
         for kind in [Kind.movie, Kind.series] {
             if force || libraries[kind] == nil { await load(kind, force: force) }
         }
