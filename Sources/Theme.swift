@@ -15,23 +15,33 @@ struct Backdrop: View {
 }
 
 extension View {
-    /// Liquid Glass on iOS/macOS 26, frosted material on older systems.
+    /// Liquid Glass on iOS/macOS 26 when the toolchain has that SDK, and a
+    /// frosted material with a light rim everywhere else.
     @ViewBuilder
     func glass<S: Shape>(_ shape: S, interactive: Bool = false) -> some View {
+        #if compiler(>=6.2)
         if #available(iOS 26.0, macOS 26.0, *) {
             self.glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
         } else {
-            self
-                .background(.regularMaterial, in: shape)
-                .overlay {
-                    shape.stroke(
-                        LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.06)],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing),
-                        lineWidth: 1)
-                }
-                .shadow(color: .black.opacity(0.35), radius: 14, y: 6)
+            frosted(shape)
         }
+        #else
+        frosted(shape)
+        #endif
     }
+
+    fileprivate func frosted<S: Shape>(_ shape: S) -> some View {
+        self
+            .background(.regularMaterial, in: shape)
+            .overlay {
+                shape.stroke(
+                    LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.06)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 1)
+            }
+            .shadow(color: .black.opacity(0.35), radius: 14, y: 6)
+    }
+
     func card(_ radius: CGFloat = 18) -> some View {
         glass(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay {
