@@ -12,7 +12,8 @@ final class ImageStore {
         let config = URLSessionConfiguration.default
         config.requestCachePolicy = .returnCacheDataElseLoad
         config.urlCache = URLCache(memoryCapacity: 32 * 1024 * 1024,
-                                   diskCapacity: 256 * 1024 * 1024)
+                                   diskCapacity: 256 * 1024 * 1024,
+                                   diskPath: "falak-images")
         session = URLSession(configuration: config)
         cache.countLimit = 400
     }
