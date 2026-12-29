@@ -71,7 +71,7 @@ struct Xtream {
 
     func fetch(_ action: String?, _ extra: [String: String] = [:]) async throws -> Data {
         var request = URLRequest(url: try apiURL(action, extra))
-        request.timeoutInterval = 30
+        request.timeoutInterval = 45
         let (data, response) = try await URLSession.shared.data(for: request)
         if let http = response as? HTTPURLResponse, http.statusCode >= 400 {
             throw http.statusCode == 401 || http.statusCode == 403 ? XtreamError.auth : XtreamError.server(http.statusCode)

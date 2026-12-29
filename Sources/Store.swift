@@ -306,11 +306,21 @@ final class Store: ObservableObject {
         Array(items.filter { !$0.image.isEmpty }.sorted { $0.added > $1.added }.prefix(30))
     }
 
-    /// Fills the home screen on first open.
-    func loadHome() async {
-        for kind in [Kind.movie, Kind.series] where libraries[kind] == nil {
-            await load(kind)
+    /// Fills the home screen on first open, or again when asked.
+    func loadHome(force: Bool = false) async {
+        for kind in [Kind.movie, Kind.series] {
+            if force || libraries[kind] == nil { await load(kind, force: force) }
         }
+    }
+
+    /// True while the first catalog is still on its way.
+    var loadingHome: Bool {
+        loading.contains(.movie) || loading.contains(.series)
+    }
+
+    /// The first catalog error, if the home screen has nothing to show.
+    var homeError: String? {
+        errors[.movie] ?? errors[.series]
     }
 
     // MARK: Refresh

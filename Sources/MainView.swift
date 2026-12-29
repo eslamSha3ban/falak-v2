@@ -65,15 +65,50 @@ struct HomeView: View {
                         newestRow(.movie)
                         newestRow(.series)
                         ForEach(Kind.allCases) { kind in favoriteRow(kind) }
-                        if isEmpty { welcome }
+                        if isEmpty {
+                            if store.loadingHome {
+                                loadingState
+                            } else if let message = store.homeError {
+                                errorState(message)
+                            } else {
+                                welcome
+                            }
+                        }
                     }
                     .padding(.vertical, 10)
                 }
             }
             .navigationTitle("Falak")
             .navigationDestination(for: MediaItem.self) { DetailsView(item: $0) }
+            .refreshable { await store.loadHome(force: true) }
         }
         .task { await store.loadHome() }
+    }
+
+    private var loadingState: some View {
+        VStack(spacing: 14) {
+            ProgressView().controlSize(.large)
+            Text(L.t("بيجيب القنوات والأفلام…", "Fetching the channels and films…"))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 60)
+    }
+
+    private func errorState(_ message: String) -> some View {
+        VStack(spacing: 14) {
+            Image(systemName: "wifi.exclamationmark").font(.largeTitle).foregroundStyle(.orange)
+            Text(L.t("مش قادر أجيب المحتوى", "I could not load the catalog")).font(.headline)
+            Text(message).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Button(L.t("حاول تاني", "Try again")) {
+                Task { await store.loadHome(force: true) }
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 50)
     }
 
     private var welcome: some View {
