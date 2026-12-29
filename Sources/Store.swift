@@ -27,6 +27,7 @@ enum Keychain {
 struct Library {
     var categories: [MediaCategory] = []
     var items: [MediaItem] = []
+    var counts: [String: Int] = [:]
 }
 
 @MainActor
@@ -41,6 +42,9 @@ final class Store: ObservableObject {
     @Published var playing: Playable?
     /// When the catalogs were last pulled from the server.
     var lastRefresh: Date?
+    /// Built once when a catalog lands, never on every redraw.
+    @Published private(set) var trending: [MediaItem] = []
+    private var newestByKind: [Kind: [MediaItem]] = [:]
     private var refreshing = false
     /// Channels around the current one, for next / previous.
     var queue: [Playable] = []
@@ -74,6 +78,8 @@ final class Store: ObservableObject {
         favorites = []
         progress = [:]
         playing = nil
+        trending = []
+        newestByKind = [:]
     }
 
     // MARK: Catalog (cached on disk, refreshed from the server once per launch)
@@ -112,6 +118,7 @@ final class Store: ObservableObject {
             guard account == api.account else { return }
             libraries[kind] = lib
             fresh.insert(kind)
+            rebuildShelves()
             try? c.write(to: catFile)
             try? i.write(to: itemFile)
         } catch {
@@ -120,7 +127,10 @@ final class Store: ObservableObject {
     }
 
     private nonisolated static func parse(_ c: Data, _ i: Data, _ kind: Kind) async throws -> Library {
-        Library(categories: try Xtream.categories(c), items: try Xtream.items(i, kind: kind))
+        let items = try Xtream.items(i, kind: kind)
+        return Library(categories: try Xtream.categories(c),
+                       items: items,
+                       counts: Dictionary(grouping: items, by: { $0.categoryID }).mapValues { $0.count })
     }
 
     // MARK: Favorites and watch progress
@@ -245,17 +255,31 @@ final class Store: ObservableObject {
 
     /// The newest films or series that actually have artwork.
     func newest(_ kind: Kind, limit: Int = 18) -> [MediaItem] {
-        let items = libraries[kind]?.items ?? []
-        return Array(items.filter { !$0.image.isEmpty }.sorted { $0.added > $1.added }.prefix(limit))
+        Array((newestByKind[kind] ?? []).prefix(limit))
     }
 
     /// Nothing on an Xtream server says "trending", so this ranks what the provider
     /// actually has: a high rating first, then a recent release year, then how
-    /// recently it landed in the catalog.
-    var trending: [MediaItem] {
-        let pool = (libraries[.movie]?.items ?? []) + (libraries[.series]?.items ?? [])
-        guard !pool.isEmpty else { return [] }
+    /// recently it landed. Sorted off the main thread, once per catalog load, so a
+    /// big catalog can never freeze the screen.
+    private func rebuildShelves() {
+        let movies = libraries[.movie]?.items ?? []
+        let series = libraries[.series]?.items ?? []
+        guard !movies.isEmpty || !series.isEmpty else { return }
+        Task.detached(priority: .userInitiated) {
+            let ranked = Store.rank(movies + series)
+            let newestMovies = Store.newestList(movies)
+            let newestSeries = Store.newestList(series)
+            await MainActor.run {
+                self.trending = ranked
+                self.newestByKind[.movie] = newestMovies
+                self.newestByKind[.series] = newestSeries
+            }
+        }
+    }
 
+    nonisolated static func rank(_ pool: [MediaItem]) -> [MediaItem] {
+        guard !pool.isEmpty else { return [] }
         let now = Date().timeIntervalSince1970
         func score(_ item: MediaItem) -> Double {
             var total = 0.0
@@ -263,15 +287,11 @@ final class Store: ObservableObject {
             if let year = item.year { total += Double(year - 1960) * 0.9 }
             if item.added > 0 {
                 let days = max(0, (now - Double(item.added)) / 86_400)
-                if days < 540 { total += (540 - days) / 27 }   // up to 20 for something new
+                if days < 540 { total += (540 - days) / 27 }
             }
             return total
         }
-
-        let ranked = pool
-            .filter { !$0.image.isEmpty }
-            .sorted { score($0) > score($1) }
-
+        let ranked = pool.filter { !$0.image.isEmpty }.sorted { score($0) > score($1) }
         var out: [MediaItem] = []
         var seen = Set<String>()
         for item in ranked {
@@ -279,8 +299,11 @@ final class Store: ObservableObject {
             if seen.insert(key).inserted { out.append(item) }
             if out.count >= 24 { break }
         }
-        if out.isEmpty { out = Array(pool.filter { !$0.image.isEmpty }.prefix(24)) }
-        return out
+        return out.isEmpty ? Array(pool.filter { !$0.image.isEmpty }.prefix(24)) : out
+    }
+
+    nonisolated static func newestList(_ items: [MediaItem]) -> [MediaItem] {
+        Array(items.filter { !$0.image.isEmpty }.sorted { $0.added > $1.added }.prefix(30))
     }
 
     /// Fills the home screen on first open.
@@ -306,7 +329,7 @@ final class Store: ObservableObject {
         await refreshInfo()
         let minutes = Settings.shared.refreshMinutes
         guard minutes > 0 else { return }
-        let due = lastRefresh.map { Date().timeIntervalSince($0) > Double(minutes) * 60 } ?? true
+        let due = lastRefresh.map { Date().timeIntervalSince($0) > Double(minutes) * 60 } ?? false
         if due { await refreshAll() }
     }
 }

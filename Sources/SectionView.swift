@@ -59,7 +59,7 @@ struct SectionView: View {
     }
 
     private var categoryList: some View {
-        let counts = Dictionary(grouping: library.items, by: { $0.categoryID }).mapValues { $0.count }
+        let counts = library.counts
         return ScrollView {
             LazyVStack(spacing: 10) {
                 row(.all, "square.grid.2x2.fill", library.items.count)
