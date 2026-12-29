@@ -34,6 +34,14 @@ struct MediaItem: Identifiable, Hashable, Codable {
     let rating: String
     let added: Int
     var id: String { kind.rawValue + "-" + streamID }
+
+    /// The provider usually puts the release year in the title, as in "Jackpot! 2024".
+    var year: Int? {
+        for part in name.split(whereSeparator: { !$0.isNumber }) where part.count == 4 {
+            if let value = Int(part), value >= 1930, value <= 2035 { return value }
+        }
+        return nil
+    }
 }
 
 struct Episode: Identifiable, Hashable {

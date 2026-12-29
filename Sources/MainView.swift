@@ -158,7 +158,7 @@ struct HeroCard: View {
             Color.white.opacity(0.06)
                 .frame(height: 340)
                 .overlay {
-                    RemoteImage(url: item.image, placeholder: item.kind.icon)
+                    RemoteImage(url: item.image, placeholder: item.kind.icon, width: 420)
                 }
                 .clipped()
             LinearGradient(colors: [.clear, .black.opacity(0.9)],
@@ -231,7 +231,7 @@ struct ContinueCard: View {
         VStack(alignment: .leading, spacing: 8) {
             Color.white.opacity(0.06)
                 .frame(width: 210, height: 118)
-                .overlay { RemoteImage(url: saved.item.image, placeholder: saved.item.kind.icon) }
+                .overlay { RemoteImage(url: saved.item.image, placeholder: saved.item.kind.icon, width: 210) }
                 .overlay { Image(systemName: "play.fill").font(.title2).padding(14).glass(Circle()) }
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             ProgressView(value: saved.fraction)

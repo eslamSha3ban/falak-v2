@@ -41,7 +41,7 @@ struct DetailsView: View {
             .frame(height: 230)
             .overlay {
                 RemoteImage(url: details.backdrop.isEmpty ? item.image : details.backdrop,
-                            fill: !details.backdrop.isEmpty, placeholder: item.kind.icon)
+                            fill: !details.backdrop.isEmpty, placeholder: item.kind.icon, width: 700)
             }
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
@@ -104,7 +104,7 @@ struct DetailsView: View {
         return HStack(spacing: 12) {
             Color.white.opacity(0.06)
                 .frame(width: 110, height: 66)
-                .overlay { RemoteImage(url: episode.image, placeholder: "play.fill") }
+                .overlay { RemoteImage(url: episode.image, placeholder: "play.fill", width: 110) }
                 .clipShape(RoundedRectangle(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 5) {
                 Text(L.t("الحلقة \(episode.number)", "Episode \(episode.number)")).bold()

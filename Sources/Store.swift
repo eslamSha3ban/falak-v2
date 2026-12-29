@@ -249,25 +249,38 @@ final class Store: ObservableObject {
         return Array(items.filter { !$0.image.isEmpty }.sorted { $0.added > $1.added }.prefix(limit))
     }
 
-    /// Nothing on an Xtream server says "trending", so this leans on the rating the
-    /// server sends and falls back to the newest titles.
+    /// Nothing on an Xtream server says "trending", so this ranks what the provider
+    /// actually has: a high rating first, then a recent release year, then how
+    /// recently it landed in the catalog.
     var trending: [MediaItem] {
         let pool = (libraries[.movie]?.items ?? []) + (libraries[.series]?.items ?? [])
         guard !pool.isEmpty else { return [] }
-        let ranked = pool.sorted { a, b in
-            let ra = Double(a.rating) ?? 0
-            let rb = Double(b.rating) ?? 0
-            if ra != rb { return ra > rb }
-            return a.added > b.added
+
+        let now = Date().timeIntervalSince1970
+        func score(_ item: MediaItem) -> Double {
+            var total = 0.0
+            if let rating = Double(item.rating), rating > 0 { total += min(rating, 10) * 6 }
+            if let year = item.year { total += Double(year - 1960) * 0.9 }
+            if item.added > 0 {
+                let days = max(0, (now - Double(item.added)) / 86_400)
+                if days < 540 { total += (540 - days) / 27 }   // up to 20 for something new
+            }
+            return total
         }
+
+        let ranked = pool
+            .filter { !$0.image.isEmpty }
+            .sorted { score($0) > score($1) }
+
         var out: [MediaItem] = []
         var seen = Set<String>()
         for item in ranked {
-            guard !item.image.isEmpty else { continue }
-            if seen.insert(item.id).inserted { out.append(item) }
+            let key = item.name.lowercased().trimmingCharacters(in: .whitespaces)
+            if seen.insert(key).inserted { out.append(item) }
             if out.count >= 24 { break }
         }
-        return out.isEmpty ? Array(ranked.prefix(24)) : out
+        if out.isEmpty { out = Array(pool.filter { !$0.image.isEmpty }.prefix(24)) }
+        return out
     }
 
     /// Fills the home screen on first open.

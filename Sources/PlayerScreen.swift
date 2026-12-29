@@ -381,7 +381,7 @@ struct EpisodePicker: View {
         return HStack(spacing: 12) {
             Color.white.opacity(0.06)
                 .frame(width: 110, height: 66)
-                .overlay { RemoteImage(url: episode.image, placeholder: "play.fill") }
+                .overlay { RemoteImage(url: episode.image, placeholder: "play.fill", width: 110) }
                 .clipShape(RoundedRectangle(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 5) {
                 Text(L.t("الحلقة \(episode.number)", "Episode \(episode.number)")).bold()

@@ -41,22 +41,6 @@ extension View {
     }
 }
 
-struct RemoteImage: View {
-    let url: String
-    var fill = true
-    var placeholder = "photo"
-
-    var body: some View {
-        AsyncImage(url: URL(string: url)) { phase in
-            if let image = phase.image {
-                image.resizable().aspectRatio(contentMode: fill ? .fill : .fit)
-            } else {
-                Image(systemName: placeholder).font(.title).foregroundStyle(.secondary)
-            }
-        }
-    }
-}
-
 struct Poster: View {
     @EnvironmentObject var store: Store
     let item: MediaItem
@@ -66,13 +50,19 @@ struct Poster: View {
             Color.white.opacity(0.06)
                 .aspectRatio(item.kind == .live ? 1.3 : 0.67, contentMode: .fit)
                 .overlay {
-                    RemoteImage(url: item.image, fill: item.kind != .live, placeholder: item.kind.icon)
+                    RemoteImage(url: item.image, fill: item.kind != .live,
+                                placeholder: item.kind.icon, width: 130)
                         .padding(item.kind == .live ? 10 : 0)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(alignment: .topTrailing) {
                     if store.isFavorite(item) {
-                        Image(systemName: "heart.fill").foregroundStyle(.pink).padding(6).glass(Circle()).padding(4)
+                        Image(systemName: "heart.fill")
+                            .font(.caption)
+                            .foregroundStyle(.pink)
+                            .padding(5)
+                            .background(.black.opacity(0.45), in: Circle())
+                            .padding(5)
                     }
                 }
             Text(item.name).font(.caption).lineLimit(2, reservesSpace: true)
