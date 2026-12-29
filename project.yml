@@ -29,6 +29,8 @@ targets:
       properties:
         CFBundleDisplayName: Falak
         CFBundleDevelopmentRegion: ar
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UIRequiresFullScreen: true
         UIBackgroundModes: [audio]
@@ -55,4 +57,6 @@ targets:
       properties:
         CFBundleDisplayName: Falak
         CFBundleDevelopmentRegion: ar
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSAppTransportSecurity: { NSAllowsArbitraryLoads: true }
