@@ -24,7 +24,7 @@ extension View {
             self
                 .background(.regularMaterial, in: shape)
                 .overlay {
-                    shape.strokeBorder(
+                    shape.stroke(
                         LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.06)],
                                        startPoint: .topLeading, endPoint: .bottomTrailing),
                         lineWidth: 1)
